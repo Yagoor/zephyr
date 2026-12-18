@@ -3,6 +3,20 @@ find_package(Deprecated COMPONENTS ENV_CLANG_ROOT_DIR)
 set(TOOLCHAIN_VARIANT_COMPILER llvm CACHE STRING "Variant compiler being used")
 zephyr_get(LLVM_TOOLCHAIN_PATH)
 
+# Apple's clang has no ELF linker or target libraries: default to Homebrew's LLVM.
+if(CMAKE_HOST_APPLE AND NOT LLVM_TOOLCHAIN_PATH)
+  foreach(prefix /opt/homebrew/opt/llvm /usr/local/opt/llvm)
+    if(EXISTS ${prefix}/bin/clang)
+      set(LLVM_TOOLCHAIN_PATH ${prefix} CACHE PATH "LLVM toolchain path")
+      break()
+    endif()
+  endforeach()
+  if(NOT LLVM_TOOLCHAIN_PATH)
+    message(FATAL_ERROR "No LLVM found for native targets on macOS: "
+                        "install it with 'brew install llvm lld' or set LLVM_TOOLCHAIN_PATH")
+  endif()
+endif()
+
 if(LLVM_TOOLCHAIN_PATH)
   set(TOOLCHAIN_HOME ${LLVM_TOOLCHAIN_PATH}/bin/)
 endif()

@@ -9,6 +9,14 @@ menu "Native (POSIX) Architecture Options"
 config ARCH
 	default "posix"
 
+config NATIVE_HOST_MACOS
+	def_bool "$(HOST_SYSTEM_NAME)" = "Darwin"
+	select NATIVE_LIBC_INCOMPATIBLE
+	help
+	  Building on a macOS host. The embedded image is an ELF loaded into the
+	  Mach-O runner, so it cannot link against the host C library and is built
+	  with an embedded one (picolibc) instead.
+
 config ARCH_POSIX_UPDATE_STACK_INFO
 	bool "Update thread stack info with real pthread stack bounds"
 	depends on THREAD_STACK_INFO

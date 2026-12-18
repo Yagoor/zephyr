@@ -45,6 +45,18 @@ elseif("${ARCH}" STREQUAL "hexagon")
   set(triple hexagon-none-elf)
 elseif("${ARCH}" STREQUAL "tricore")
   set(triple tricore-unknown-elf)
+elseif("${ARCH}" STREQUAL "posix" AND CMAKE_HOST_APPLE)
+  # The native image is an ELF shared object the macOS runner loads (nsi_elf_loader.c), with
+  # its own C library: no host libraries. CMAKE_HOST_SYSTEM_PROCESSOR is not set yet here.
+  execute_process(COMMAND uname -m OUTPUT_VARIABLE host_processor
+                  OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(host_processor STREQUAL "arm64")
+    set(triple aarch64-unknown-none-elf)
+  else()
+    set(triple x86_64-unknown-none-elf)
+  endif()
+  list(APPEND TOOLCHAIN_LD_FLAGS -nostdlib)
+  list(APPEND CMAKE_REQUIRED_FLAGS -nostdlib)
 endif()
 
 if(DEFINED triple)

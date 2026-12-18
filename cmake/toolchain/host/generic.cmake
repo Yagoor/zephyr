@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
+# macOS has no GNU host compiler (gcc is Apple clang, Mach-O only): use LLVM there.
+if(CMAKE_HOST_APPLE AND NOT DEFINED TOOLCHAIN_VARIANT_COMPILER)
+  set(TOOLCHAIN_VARIANT_COMPILER "llvm" CACHE STRING "compiler used by the toolchain variant" FORCE)
+endif()
+
 if(TOOLCHAIN_VARIANT_COMPILER STREQUAL "gnu" OR
     NOT DEFINED TOOLCHAIN_VARIANT_COMPILER)
 

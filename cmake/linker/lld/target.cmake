@@ -6,8 +6,14 @@ set(CMAKE_LINKER ${LLVMLLD_LINKER})
 
 set_ifndef(LINKERFLAGPREFIX -Wl)
 
-list(APPEND TOOLCHAIN_LD_FLAGS -fuse-ld=lld)
-list(APPEND CMAKE_REQUIRED_FLAGS -fuse-ld=lld)
+if(CMAKE_HOST_APPLE)
+  # The ld.lld found may not be on PATH (e.g. Homebrew's lld formula).
+  list(APPEND TOOLCHAIN_LD_FLAGS --ld-path=${LLVMLLD_LINKER})
+  list(APPEND CMAKE_REQUIRED_FLAGS --ld-path=${LLVMLLD_LINKER})
+else()
+  list(APPEND TOOLCHAIN_LD_FLAGS -fuse-ld=lld)
+  list(APPEND CMAKE_REQUIRED_FLAGS -fuse-ld=lld)
+endif()
 string(REPLACE ";" " " CMAKE_REQUIRED_FLAGS "${CMAKE_REQUIRED_FLAGS}")
 
 # Run $LINKER_SCRIPT file through the C preprocessor, producing ${linker_script_gen}

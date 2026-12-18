@@ -41,6 +41,9 @@ if(NOT EXISTS "${LLVMLLD_LINKER}")
   # as it would complain about it not being a generic linker,
   # and asks you to use ld.lld instead. So do not search for lld.
   find_program(LLVMLLD_LINKER ld.lld ${LLD_SEARCH_PATH})
+  if(NOT LLVMLLD_LINKER AND CMAKE_HOST_APPLE)
+    find_program(LLVMLLD_LINKER ld.lld PATHS /opt/homebrew/opt/lld/bin /usr/local/opt/lld/bin)
+  endif()
 endif()
 
 if(LLVMLLD_LINKER)
