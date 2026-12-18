@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
-if(NOT CMAKE_HOST_UNIX OR CMAKE_HOST_APPLE)
-  message(FATAL_ERROR "The POSIX architecture only works on Linux. If on Windows or macOS "
+if(NOT CMAKE_HOST_UNIX)
+  message(FATAL_ERROR "The POSIX architecture only works on Linux and macOS. If on Windows "
           "consider using a virtual machine to run a Linux guest.")
 endif()
 
@@ -42,7 +42,10 @@ set(NSI_DIR ${ZEPHYR_BASE}/scripts/native_simulator CACHE PATH "Path to the nati
 if(NATIVE_TARGET_HOST) # Allow users to manually select the target for cross-compiling use cases
   set(TARGET_HOST ${NATIVE_TARGET_HOST})
 else()
-  if("${CMAKE_HOST_SYSTEM_PROCESSOR}" MATCHES "arm.*")
+  if("${CMAKE_HOST_SYSTEM_PROCESSOR}" STREQUAL "arm64")
+    # macOS names Aarch64 arm64
+    set(TARGET_HOST "aarch64")
+  elseif("${CMAKE_HOST_SYSTEM_PROCESSOR}" MATCHES "arm.*")
     # All 32bit arm variants
     set(TARGET_HOST "arm")
   elseif("${CMAKE_HOST_SYSTEM_PROCESSOR}" MATCHES ".*86.*")
@@ -57,6 +60,11 @@ if((TARGET_HOST STREQUAL "x86_64") AND (NOT CONFIG_64BIT))
   set(NATIVE_TARGET_ARCH "i686" CACHE STRING "Target architecture for native simulator based targets")
 else()
   set(NATIVE_TARGET_ARCH ${TARGET_HOST} CACHE STRING "Target architecture for native simulator based targets")
+endif()
+
+if(CMAKE_HOST_APPLE)
+  # On macOS the image is built as an ELF shared object for a runner that loads it
+  zephyr_compile_definitions(NSI_LOADED_IMAGE)
 endif()
 
 if(EXISTS ${CMAKE_CURRENT_LIST_DIR}/${TARGET_HOST}.cmake)

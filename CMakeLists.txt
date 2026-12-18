@@ -2204,9 +2204,15 @@ if(CONFIG_LLEXT)
 endif()
 
 if(NOT CMAKE_C_COMPILER_ID STREQUAL "ARMClang")
-  set(check_init_priorities_input
-      $<IF:$<TARGET_EXISTS:native_runner_executable>,${BYPRODUCT_KERNEL_EXE_NAME},${BYPRODUCT_KERNEL_ELF_NAME}>
-  )
+  if(CMAKE_HOST_APPLE AND CONFIG_NATIVE_LIBRARY)
+    # On macOS the runner is Mach-O: check the ELF shared object it carries instead
+    set(check_init_priorities_input
+        ${PROJECT_BINARY_DIR}/NSI/cpu0_sw.so --edt-pickle=${PROJECT_BINARY_DIR}/edt.pickle)
+  else()
+    set(check_init_priorities_input
+        $<IF:$<TARGET_EXISTS:native_runner_executable>,${BYPRODUCT_KERNEL_EXE_NAME},${BYPRODUCT_KERNEL_ELF_NAME}>
+    )
+  endif()
   set(check_init_priorities_command
       ${PYTHON_EXECUTABLE} ${ZEPHYR_BASE}/scripts/build/check_init_priorities.py
       --elf-file=${check_init_priorities_input}

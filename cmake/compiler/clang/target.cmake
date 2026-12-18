@@ -145,6 +145,11 @@ function(compiler_set_linker_properties)
     set(target_flag "--target=${CMAKE_C_COMPILER_TARGET}")
   endif()
 
+  if(CONFIG_NATIVE_LIBRARY AND CMAKE_HOST_APPLE)
+    # The macOS native image brings its own runtime: none from the host (nsi_elf_loader.c)
+    return()
+  endif()
+
   execute_process(
     COMMAND ${CMAKE_C_COMPILER} ${TOOLCHAIN_C_FLAGS} ${COMPILER_OPTIMIZATION_FLAG} ${simple_options}
     ${target_flag}

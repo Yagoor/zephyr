@@ -3,8 +3,14 @@
 
 set(zephyr_build_path ${APPLICATION_BINARY_DIR}/zephyr)
 
-target_link_options(native_simulator INTERFACE
-  "-T ${ZEPHYR_BASE}/boards/native/common/natsim_linker_script.ld")
+if(CMAKE_HOST_APPLE)
+  # The runner links with the host's Mach-O linker; the embedded SW, an ELF shared object,
+  # with the toolchain's ELF linker (scripts/native_simulator/Makefile).
+  list(APPEND nsi_config_content "NSI_SW_LD:=${CMAKE_LINKER}")
+else()
+  target_link_options(native_simulator INTERFACE
+    "-T ${ZEPHYR_BASE}/boards/native/common/natsim_linker_script.ld")
+endif()
 
 if(SYSROOT_DIR)
   message(NOTICE "Appending --sysroot=${SYSROOT_DIR} to native_simulator")
@@ -18,7 +24,7 @@ endif()
 
 list(JOIN CMAKE_C_COMPILER_LAUNCHER " " launcher)
 
-if("${LINKER}" STREQUAL "lld")
+if("${LINKER}" STREQUAL "lld" AND NOT CMAKE_HOST_APPLE)
   target_link_options(native_simulator INTERFACE "-fuse-ld=lld")
 endif()
 
