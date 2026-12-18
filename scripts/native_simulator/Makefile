@@ -65,6 +65,10 @@ NSI_OPT?=-O0
 NSI_WARNINGS?=-Wall -Wpedantic
 #  Preprocessor flags
 NSI_CPPFLAGS?=-D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=600 -D_XOPEN_SOURCE_EXTENDED
+# macOS hides what is beyond POSIX (errno values, pthread_*_np()) unless asked for it
+ifeq ($(shell uname),Darwin)
+  NSI_CPPFLAGS+=-D_DARWIN_C_SOURCE
+endif
 
 NO_PIE_CO:=-fno-pie -fno-pic
 DEPENDFLAGS:=-MMD -MP
@@ -81,6 +85,7 @@ no_default:
  or run make help for more info"
 
 RUNNER_LIB:=runner.a
+comma:=,
 
 SRCS:=$(shell ls ${NSI_PATH}common/src/*.c)
 ifdef NSI_NATIVE
@@ -137,11 +142,30 @@ ${NSI_BUILD_PATH}/%.loc_cpusw.o: /% ${NSI_CONFIG_FILE}
 	@if [ ! -d $(dir $@) ]; then mkdir -p $(dir $@); fi
 	${NSI_OBJCOPY} --localize-hidden $< $@ -w --localize-symbol=_* ${NSI_LOCALIZE_OPTIONS}
 
+ifeq ($(shell uname),Darwin)
+# macOS has no ELF linker of its own: the embedded SW becomes an ELF shared object, linked with
+# the ELF linker NSI_SW_LD, which the runner carries as a section and loads (nsi_elf_loader.c).
+NSI_SW_LD?=ld.lld
+EMBSW_SO:=${NSI_BUILD_PATH}/cpu0_sw.so
+
+ifneq ($(words ${NSI_EMBEDDED_CPU_SW}),1)
+$(error Only one embedded CPU SW is supported on macOS)
+endif
+
+${EMBSW_SO}: ${NSI_EMBEDDED_CPU_SW} ${NSI_CONFIG_FILE} | ${NSI_BUILD_PATH}
+	${NSI_SW_LD} -shared -Bsymbolic -z noexecstack -o $@ $<
+
+${NSI_EXE}: ${NSI_BUILD_PATH}/${RUNNER_LIB} ${EMBSW_SO} ${NSI_EXTRA_LIBS}
+	${NSI_LINKER} -Wl,-all_load ${NSI_BUILD_PATH}/${RUNNER_LIB} ${NSI_EXTRA_LIBS} \
+	  $(addprefix -Wl$(comma)-sectcreate$(comma)__DATA$(comma)__nsi_cpu0_sw$(comma),${EMBSW_SO}) \
+	  -o $@ ${NSI_WARNINGS} -pthread ${NSI_LINK_OPTIONS} -lm
+else
 ${NSI_EXE}: ${NSI_BUILD_PATH}/${RUNNER_LIB} ${LOCALIZED_EMBSW} ${NSI_EXTRA_LIBS} \
  ${NSI_BUILD_PATH}/linker_script.ld
 	${NSI_LINKER} -Wl,--whole-archive ${LOCALIZED_EMBSW} ${NSI_BUILD_PATH}/${RUNNER_LIB} \
 	  ${NSI_EXTRA_LIBS} -Wl,--no-whole-archive \
 	  -o $@ ${FINALLINK_FLAGS} -T ${NSI_BUILD_PATH}/linker_script.ld
+endif
 
 Makefile: ;
 

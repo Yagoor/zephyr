@@ -24,8 +24,52 @@
 uint64_t nsi_simu_time; /* The actual time as known by the HW models */
 static uint64_t end_of_time = NSI_NEVER; /* When will this device stop */
 
+#ifdef __APPLE__
+#include <stdlib.h>
+#include <string.h>
+
+/** An event in the registry: struct nsi_hw_event_st's layout, without the const. */
+struct nsi_hw_event_reg {
+	void (*callback)(void); /**< called when timer is reached */
+	uint64_t *timer;        /**< when */
+};
+
+/** The registered events, sorted by priority (lowest first). */
+static struct nsi_hw_event_reg *hw_events;
+/** Each event's priority. */
+static int *hw_event_prios;
+/** How many are registered. */
+static size_t hw_events_n;
+
+/**
+ * Register a HW event (NSI_HW_EVENT() on Mach-O, from a constructor), after those of lower or
+ * equal priority: the order a linker's SORT() of the priority sections gives.
+ */
+void nsi_hws_event_register(void (*fn)(void), uint64_t *timer, int prio)
+{
+	size_t i = hw_events_n;
+
+	hw_events = realloc(hw_events, (hw_events_n + 1) * sizeof(*hw_events));
+	hw_event_prios = realloc(hw_event_prios, (hw_events_n + 1) * sizeof(*hw_event_prios));
+	if (hw_events == NULL || hw_event_prios == NULL) {
+		abort();
+	}
+	while (i > 0 && hw_event_prios[i - 1] > prio) {
+		hw_events[i] = hw_events[i - 1];
+		hw_event_prios[i] = hw_event_prios[i - 1];
+		i--;
+	}
+	hw_events[i] = (struct nsi_hw_event_reg){fn, timer};
+	hw_event_prios[i] = prio;
+	hw_events_n++;
+}
+
+#define __nsi_hw_events_start ((const struct nsi_hw_event_st *)hw_events)
+#define __nsi_hw_events_end   (__nsi_hw_events_start + hw_events_n)
+#else
 extern struct nsi_hw_event_st __nsi_hw_events_start[];
 extern struct nsi_hw_event_st __nsi_hw_events_end[];
+#endif
 
 static unsigned int number_of_events;
 

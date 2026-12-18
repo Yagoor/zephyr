@@ -49,6 +49,20 @@ extern "C" {
  *
  * The function must take no parameters and return nothing.
  */
+#ifdef __APPLE__
+/*
+ * Mach-O has no linker scripts to sort a task section: each task registers itself from a
+ * constructor instead, and the runner keeps them sorted by level and priority.
+ */
+void nsi_task_register(void (*fn)(void), int level, int prio);
+#define NSI_TASK(fn, level, prio)                                                                  \
+	__attribute__((constructor)) static void NSI_CONCAT(__nsi_task_reg_, fn)(void)             \
+	{                                                                                          \
+		nsi_task_register(fn, NSITASK_##level##_LEVEL, prio);                              \
+	}                                                                                          \
+	_Static_assert(NSITASK_##level##_LEVEL >= 0,                                               \
+		       "Using a non pre-defined level, it will be dropped")
+#else
 #define NSI_TASK(fn, level, prio)	\
 	static void (* const NSI_CONCAT(__nsi_task_, fn))(void) \
 	__attribute__((__used__)) NSI_NOASAN \
@@ -57,6 +71,7 @@ extern "C" {
 	/* Let's cross-check the macro level is a valid one, so we don't silently drop it */ \
 	_Static_assert(NSITASK_##level##_LEVEL >= 0, \
 			"Using a non pre-defined level, it will be dropped")
+#endif
 
 /**
  * @brief Run the set of special native tasks corresponding to the given level

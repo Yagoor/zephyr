@@ -33,6 +33,18 @@ struct nsi_hw_event_st {
  *
  * Priority can be a number between 0 and 999.
  */
+#ifdef __APPLE__
+/* As NSI_TASK() on Mach-O: the event registers itself, kept sorted by priority. */
+void nsi_hws_event_register(void (*fn)(void), uint64_t *timer, int prio);
+#define NSI_HW_EVENT(t, fn, prio)                                                                  \
+	__attribute__((constructor)) static void NSI_CONCAT(NSI_CONCAT(__nsi_hw_event_reg_, fn),   \
+							    t)(void)                               \
+	{                                                                                          \
+		nsi_hws_event_register(fn, &t, prio);                                              \
+	}                                                                                          \
+	/* Takes the caller's trailing semicolon */                                                \
+	extern int nsi_hws_event_register_unused
+#else
 #define NSI_HW_EVENT(t, fn, prio)					\
 	static const struct nsi_hw_event_st NSI_CONCAT(NSI_CONCAT(__nsi_hw_event_, fn), t) \
 		__attribute__((__used__)) NSI_NOASAN					\
@@ -41,6 +53,7 @@ struct nsi_hw_event_st {
 			.callback = fn,	\
 			.timer = &t,	\
 		}
+#endif
 
 #ifdef __cplusplus
 }

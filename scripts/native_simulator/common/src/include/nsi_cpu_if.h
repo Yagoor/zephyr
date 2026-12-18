@@ -18,8 +18,14 @@ extern "C" {
  * embedded SW library, both by the native simulator runner,
  * and other possible embedded CPU's SW.
  */
+#ifdef __APPLE__
+/* Mach-O section names differ; the runner keeps these symbols by other means there. */
+#define NATIVE_SIMULATOR_IF_SECT(sect)                                                             \
+	__attribute__((visibility("default"))) __attribute__((__used__))
+#else
 #define NATIVE_SIMULATOR_IF_SECT(sect) __attribute__((visibility("default"))) \
 	__attribute__((__section__(sect)))
+#endif
 #define NATIVE_SIMULATOR_IF NATIVE_SIMULATOR_IF_SECT(".native_sim_if")
 #define NATIVE_SIMULATOR_IF_DATA NATIVE_SIMULATOR_IF_SECT(".native_sim_if.data")
 #define NATIVE_SIMULATOR_IF_TEXT NATIVE_SIMULATOR_IF_SECT(".native_sim_if.text")
